@@ -1,0 +1,51 @@
+===== Étape 1 : tables de routage et pings =====
+Rabat#  show ip route            (L11, L21, L31 doivent apparaître)
+Casa#   show ip route            (L41, L51, L61 doivent apparaître)
+Rabat#  ping 172.16.1.1
+Rabat#  ping 172.16.2.1
+Rabat#  ping 172.16.3.1
+Casa#   ping 192.168.4.1
+Casa#   ping 192.168.5.1
+Casa#   ping 192.168.6.1
+(Rabat -> L41/L51/L61 échoue : les réseaux privés du Sud ne sont pas routés sur le réseau public.)
+
+===== Étape 2 : mots de passe et Telnet =====
+Tanger# show running-config      (avant / après "service password-encryption")
+Rabat#  telnet 172.16.1.1
+Casa#   telnet 192.168.4.1
+
+===== Étape 4 : NAT source =====
+Tanger# ping 196.2.3.66 source Loopback11              -> réussit
+Tanger# ping 196.2.3.66 source Loopback21              -> réussit
+Tanger# ping 196.2.3.66 source Loopback31              -> échoue
+Agadir# ping 196.2.3.65 source Loopback41              -> réussit
+Agadir# ping 196.2.3.65 source Loopback51              -> réussit
+Agadir# ping 196.2.3.65 source Loopback61              -> échoue
+Tanger# ping 196.2.3.66 source Loopback11 repeat 100   (capture Wireshark entre Rabat et Casa)
+Rabat#  show ip nat translations
+Rabat#  show ip nat statistics
+
+===== Étape 5 : NAT statique =====
+Tanger# ping 196.2.3.71 source Loopback11     (X.X.X.X = L61)
+Tanger# ping 196.2.3.71 source Loopback21
+Agadir# ping 196.2.3.72 source Loopback41     (Y.Y.Y.Y = L31)
+Agadir# ping 196.2.3.72 source Loopback51
+
+===== Étape 6 : L22 <-> L22 =====
+Tanger# ping 196.2.3.74 source Loopback22     (Z.Z.Z.Z depuis Tanger)
+Agadir# ping 196.2.3.73 source Loopback22     (Z.Z.Z.Z depuis Agadir)
+
+===== Vérification finale =====
+Tanger# ping 196.2.3.66 source Loopback11     (idem avec Loopback21, Loopback31, Loopback22)
+Tanger# ping 196.2.3.71 source Loopback11     (L61, idem avec les autres sources)
+Tanger# ping 196.2.3.74 source Loopback11     (L22 d'Agadir, idem avec les autres sources)
+Tanger# telnet 196.2.3.71 /source-interface Loopback11
+Tanger# telnet 196.2.3.74 /source-interface Loopback22
+Agadir# ping 196.2.3.65 source Loopback41     (idem avec Loopback51, Loopback61, Loopback22)
+Agadir# ping 196.2.3.72 source Loopback41     (L31)
+Agadir# ping 196.2.3.73 source Loopback41     (L22 de Tanger)
+Agadir# telnet 196.2.3.72 /source-interface Loopback41
+Agadir# telnet 196.2.3.73 /source-interface Loopback22
+
+Remarque : avec L31 et L61 en NAT statique, ces interfaces peuvent aussi joindre l'autre côté,
+ce qui est attendu pour la vérification finale.
